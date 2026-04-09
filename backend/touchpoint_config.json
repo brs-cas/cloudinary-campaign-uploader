@@ -1,0 +1,12 @@
+{
+  "variants": [
+    {"name": "original", "transforms": "f_auto,q_auto"},
+    {"name": "hero_banner", "transforms": "w_1440,h_480,c_fill,g_auto,f_auto,q_auto"},
+    {"name": "menu_nav", "transforms": "w_400,h_400,c_fill,g_auto,f_auto,q_auto"},
+    {"name": "mobile_banner", "transforms": "w_750,h_500,c_fill,g_auto,f_auto,q_auto"},
+    {"name": "notification_bar", "transforms": "w_1200,h_100,c_fill,g_auto,f_auto,q_auto"},
+    {"name": "thumbnail", "transforms": "w_200,h_200,c_thumb,g_auto,f_auto,q_auto"}
+  ],
+  "folder_template": "campaigns/{market}/{campaign}/{phase}",
+  "markets": ["US", "AU", "SG", "UK", "CA"]
+}
