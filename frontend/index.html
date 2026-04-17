@@ -689,21 +689,26 @@ header h1 { font-size: 22px; font-weight: 600; }
   }
 
   // ── Download CSV ───────────────────────────────────────
-  downloadCsvBtn.addEventListener('click', () => {
+  downloadCsvBtn.addEventListener('click', async () => {
     if (uploadResults.length === 0) return;
-    const cols = ['original_filename','variant_name','cloudinary_url','market','campaign','phase','uploaded_at'];
-    let csv = cols.join(',') + '\n';
-    uploadResults.forEach(r => {
-      csv += cols.map(c => '"' + String(r[c] || '').replace(/"/g, '""') + '"').join(',') + '\n';
-    });
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const campaign = campaignInput.value.trim() || 'campaign';
-    a.download = campaign + '_urls.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const resp = await fetch('/export-csv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(uploadResults),
+      });
+      if (!resp.ok) throw new Error('CSV export failed');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const campaign = campaignInput.value.trim() || 'campaign';
+      a.download = campaign + '_urls.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showError('Failed to download CSV. ' + err.message);
+    }
   });
 
   // ── Copy All URLs ──────────────────────────────────────

@@ -107,69 +107,15 @@ class CampaignUploader:
         markets: list[str],
         phase: str,
     ) -> list[dict]:
-        """Upload images once, then generate variant URLs for each market.
+        """Upload images to each market folder and generate variant URLs.
 
-        The image is uploaded to the first market's folder, and for subsequent
-        markets the same secure_url is reused with the folder path adjusted.
+        Calls upload_batch for each market so every market's folder contains
+        the images and all generated Cloudinary URLs resolve correctly.
         """
-        if not markets:
-            return []
-
-        # Upload once under the first market's folder
-        primary_market = markets[0]
-        primary_folder = self._build_folder(primary_market, campaign_name, phase)
         all_results = []
-        upload_cache: list[dict] = []  # stores (original_filename, secure_url) per image
-        succeeded = 0
-        failed = 0
-
-        for image_path in image_paths:
-            try:
-                response = cloudinary.uploader.upload(
-                    image_path,
-                    folder=primary_folder,
-                    resource_type="image",
-                )
-                original_filename = response.get("original_filename", "unknown")
-                secure_url = response["secure_url"]
-                upload_cache.append(
-                    {
-                        "original_filename": original_filename,
-                        "secure_url": secure_url,
-                    }
-                )
-                succeeded += 1
-            except Exception:
-                failed += 1
-                filename = getattr(image_path, "name", str(image_path))
-                logger.error("Failed to upload %s", filename, exc_info=True)
-
-        logger.info(
-            "Upload complete — %d succeeded, %d failed", succeeded, failed
-        )
-
-        # Generate variant URLs for each market
         for market in markets:
-            target_folder = self._build_folder(market, campaign_name, phase)
-            for cached in upload_cache:
-                uploaded_at = datetime.now(timezone.utc).isoformat()
-                # Replace primary folder with target market folder in the URL
-                market_url = cached["secure_url"].replace(
-                    primary_folder, target_folder
-                )
-                for variant_info in self._generate_variant_urls(market_url):
-                    all_results.append(
-                        {
-                            "original_filename": cached["original_filename"],
-                            "variant_name": variant_info["variant_name"],
-                            "cloudinary_url": variant_info["cloudinary_url"],
-                            "market": market,
-                            "campaign": campaign_name,
-                            "phase": phase,
-                            "uploaded_at": uploaded_at,
-                        }
-                    )
-
+            results = self.upload_batch(image_paths, campaign_name, market, phase)
+            all_results.extend(results)
         return all_results
 
     def export_csv(self, results: list[dict], output_path: str) -> None:

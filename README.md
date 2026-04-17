@@ -17,7 +17,7 @@ This tool automates the Cloudinary upload step:
 ## Tech stack
 
 - **Backend**: FastAPI (Python), Cloudinary SDK
-- **Frontend**: (coming soon)
+- **Frontend**: Single-page HTML/CSS/JS (no build tools)
 
 ## Quick start
 
@@ -25,7 +25,7 @@ This tool automates the Cloudinary upload step:
 cd backend
 cp ../.env.example ../.env    # fill in your Cloudinary credentials
 pip install -r requirements.txt
-uvicorn main:app --reload     # -> http://localhost:8000
+uvicorn main:app --reload     # -> http://localhost:8000 (serves the web UI)
 ```
 
 ## API endpoints
@@ -35,6 +35,7 @@ uvicorn main:app --reload     # -> http://localhost:8000
 | GET | `/health` | Health check |
 | POST | `/upload` | Upload images for a campaign (multipart form) |
 | GET | `/config` | Get current touchpoint/variant configuration |
+| POST | `/export-csv` | Export upload results as CSV download |
 
 ## Configuration
 

@@ -1,10 +1,11 @@
 import logging
+import shutil
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from config import load_touchpoint_config
 from uploader import CampaignUploader
@@ -56,7 +57,9 @@ async def upload_images(
     saved_paths: list[Path] = []
     try:
         for image in images:
-            dest = tmp_dir / image.filename
+            # Sanitise filename: strip directory components to prevent path traversal
+            safe_name = Path(image.filename or "upload").name
+            dest = tmp_dir / safe_name
             dest.write_bytes(await image.read())
             saved_paths.append(dest)
 
@@ -75,7 +78,34 @@ async def upload_images(
             content={"error": str(exc)},
         )
     finally:
-        # Clean up temp files
-        for p in saved_paths:
-            p.unlink(missing_ok=True)
-        tmp_dir.rmdir()
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+@app.post("/export-csv")
+async def export_csv(request: Request):
+    """Accept upload results as JSON and return a CSV file download."""
+    import csv
+    import io
+
+    results = await request.json()
+    fieldnames = [
+        "original_filename",
+        "variant_name",
+        "cloudinary_url",
+        "market",
+        "campaign",
+        "phase",
+        "uploaded_at",
+    ]
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=fieldnames)
+    writer.writeheader()
+    for row in results:
+        writer.writerow({k: row.get(k, "") for k in fieldnames})
+
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=campaign_urls.csv"},
+    )
