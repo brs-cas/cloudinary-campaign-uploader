@@ -38,7 +38,7 @@ class CampaignUploader:
             # Cloudinary URLs follow: .../upload/[transforms/]v.../folder/file.ext
             # Insert transform string between /upload/ and the rest of the path
             transformed_url = secure_url.replace(
-                "/upload/", f"/upload/{variant['transforms']}/"
+                "/upload/", f"/upload/{variant['transforms']}/", 1
             )
             variant_urls.append(
                 {"variant_name": variant["name"], "cloudinary_url": transformed_url}
@@ -68,6 +68,7 @@ class CampaignUploader:
                     image_path,
                     folder=folder,
                     resource_type="image",
+                    use_filename=True,
                 )
                 uploaded_at = datetime.now(timezone.utc).isoformat()
                 original_filename = response.get("original_filename", "unknown")

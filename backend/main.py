@@ -1,3 +1,5 @@
+import csv
+import io
 import logging
 import shutil
 import tempfile
@@ -84,10 +86,14 @@ async def upload_images(
 @app.post("/export-csv")
 async def export_csv(request: Request):
     """Accept upload results as JSON and return a CSV file download."""
-    import csv
-    import io
+    try:
+        results = await request.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "Invalid JSON body"})
 
-    results = await request.json()
+    if not isinstance(results, list):
+        return JSONResponse(status_code=400, content={"error": "Expected a JSON array"})
+
     fieldnames = [
         "original_filename",
         "variant_name",
